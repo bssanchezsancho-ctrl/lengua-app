@@ -1,0 +1,102 @@
+{
+  "modo": "Aventura",
+  "titulo": "El Camino del Verbo Tener",
+  "descripcion_general": "Una aventura educativa donde el jugador avanza por distintos mundos superando retos verbales del verbo 'tener'.",
+  "etapas": [
+    {
+      "nombre": "El Aula Cotidiana",
+      "descripcion": "¡Es un nuevo día en la escuela! Ayuda a tus compañeros a usar el verbo 'tener' en sus conversaciones diarias para ganar sus cromos de verbos.",
+      "tiempo_verbal": "presente",
+      "oraciones": [
+        {
+          "texto": "Yo _______ la mochila llena de libros y sueños.",
+          "opciones": ["tengo", "tienes", "tiene"],
+          "correcta": "tengo"
+        },
+        {
+          "texto": "¿Tú _______ un lápiz de sobra para prestarme?",
+          "opciones": ["tienes", "tenemos", "tienen"],
+          "correcta": "tienes"
+        },
+        {
+          "texto": "El profesor _______ mucha paciencia con nosotros.",
+          "opciones": ["tiene", "tenéis", "tengo"],
+          "correcta": "tiene"
+        },
+        {
+            "texto": "Nosotros _______ un examen de historia mañana.",
+            "opciones": ["tenemos", "tienen", "tienes"],
+            "correcta": "tenemos"
+        }
+      ],
+      "recompensas": {
+        "puntos": 100,
+        "monedas": 8,
+        "logro": "Coleccionista de Cromos"
+      },
+      "transicion": "¡Genial! Has reunido todos los cromos. Uno de ellos brilla y te muestra un mapa hacia un campamento misterioso. ¡La aventura continúa!"
+    },
+    {
+      "nombre": "El Campamento Misterioso",
+      "descripcion": "Estás en un campamento de verano. Alrededor de la fogata, tus amigos y tú contáis historias del pasado. ¡Usa el pretérito perfecto simple para que tus historias cobren vida!",
+      "tiempo_verbal": "pretérito perfecto simple",
+      "oraciones": [
+        {
+          "texto": "Ayer, yo _______ un encuentro inesperado con un zorro.",
+          "opciones": ["tuve", "tuviste", "tuvo"],
+          "correcta": "tuve"
+        },
+        {
+          "texto": "La semana pasada, vosotros _______ que montar la tienda de acampar bajo la lluvia.",
+          "opciones": ["tuvisteis", "tuvieron", "tuvimos"],
+          "correcta": "tuvisteis"
+        },
+        {
+          "texto": "Hace un año, mis padres _______ la oportunidad de viajar a la selva.",
+          "opciones": ["tuvieron", "tuvo", "tuviste"],
+          "correcta": "tuvieron"
+        }
+      ],
+      "recompensas": {
+        "puntos": 150,
+        "monedas": 6,
+        "logro": "Narrador de Leyendas"
+      },
+      "transicion": "Tus historias han impresionado al espíritu del bosque, que te abre un portal de luz hacia un laboratorio futurista."
+    },
+    {
+      "nombre": "El Laboratorio del Futuro",
+      "descripcion": "Has viajado en el tiempo a un laboratorio de alta tecnología. Para activar la máquina del tiempo y volver a casa, debes completar los circuitos usando el futuro simple.",
+      "tiempo_verbal": "futuro simple",
+      "oraciones": [
+        {
+          "texto": "Mañana, yo _______ la clave para resolver el enigma.",
+          "opciones": ["tendré", "tendrás", "tendrá"],
+          "correcta": "tendré"
+        },
+        {
+          "texto": "En el futuro, los robots _______ conciencia propia.",
+          "opciones": ["tendrán", "tendremos", "tendréis"],
+          "correcta": "tendrán"
+        },
+        {
+          "texto": "¿Crees que nosotros _______ coches voladores en 2050?",
+          "opciones": ["tendremos", "tendrás", "tendrán"],
+          "correcta": "tendremos"
+        }
+      ],
+      "recompensas": {
+        "puntos": 200,
+        "monedas": 6,
+        "logro": "Viajero del Tiempo"
+      },
+      "transicion": "¡Lo has logrado! La máquina del tiempo se activa y te corona como 'Maestro del Verbo Tener' antes de devolverte a tu presente."
+    }
+  ],
+  "puntuacion": {
+    "por_respuesta_correcta": 10,
+    "bono_rapidez": 5,
+    "racha_multiplicador": 2
+  },
+  "insignia_final": "Maestro del verbo tener"
+}

@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lengua App - Quiz de Verbos</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'primary': 'rgb(34 211 238)',
+                        'primary-hover': 'rgb(6 182 212)',
+                        'secondary': 'rgb(139 92 246)',
+                        'dark': 'rgb(15 23 42)',
+                        'light-dark': 'rgb(30 41 59)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .kahoot-option-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+        .cyan-glow { box-shadow: 0 0 15px rgba(34, 211, 238, 0.4), 0 0 5px rgba(34, 211, 238, 0.6); }
+        .option-button:hover { border-color: rgb(165 180 252); background-color: rgba(79, 70, 229, 0.1); }
+        @keyframes floatAnimation {
+            0%   { transform: translate(0, 0) rotate(0deg); }
+            25%  { transform: translate(5px, 5px) rotate(1deg); }
+            50%  { transform: translate(0, -5px) rotate(0deg); }
+            75%  { transform: translate(-5px, 5px) rotate(-1deg); }
+            100% { transform: translate(0, 0) rotate(0deg); }
+        }
+        .float-anim { animation: floatAnimation 8s infinite ease-in-out; }
+        .letter-tile { touch-action: none; }
+        .drop-zone-over { background-color: rgba(34, 211, 238, 0.2); border-color: rgb(34, 211, 238); }
+    </style>
+</head>
+<body class="bg-dark text-white font-sans flex items-center justify-center min-h-screen p-4">
+
+    <!-- MENSAJE FLOTANTE DE ÁNIMO -->
+    <div id="fail-message-overlay" class="hidden fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
+        <div id="fail-message-box" class="bg-light-dark border-2 border-orange-500/50 rounded-2xl p-8 text-center shadow-2xl max-w-sm">
+            <p id="fail-message-text" class="text-2xl font-bold text-orange-400"></p>
+        </div>
+    </div>
+
+    <div id="app-container" class="w-full max-w-4xl mx-auto">
+
+        <!-- VISTA DE INICIO (HOME) -->
+        <div id="home-view">
+            <div class="text-center">
+                <h1 class="text-5xl font-bold mb-4 text-primary">Quiz de Verbos</h1>
+                <p class="text-lg text-slate-300 mb-8">¿Listo para el reto?</p>
+            </div>
+            <div class="max-w-md mx-auto">
+                <div class="flex flex-col space-y-4">
+                    <button onclick="showView('quiz')" class="w-full bg-primary hover:bg-primary-hover text-dark font-bold py-4 px-4 rounded-2xl text-xl shadow-lg shadow-primary/20 transition-transform hover:scale-105">
+                        Empezar Quiz Rápido
+                    </button>
+                    <button onclick="showView('adventure')" class="w-full bg-amber-500 hover:bg-amber-400 text-dark font-bold py-3 px-4 rounded-2xl text-lg shadow-md transition-transform hover:scale-105">
+                        Modo Aventura
+                    </button>
+                    <button onclick="showView('puzzle')" class="w-full bg-secondary hover:bg-violet-500 text-white font-bold py-3 px-4 rounded-2xl text-lg shadow-md transition-transform hover:scale-105">
+                        Rompecabezas de Verbos
+                    </button>
+                    <button onclick="showView('study')" class="w-full bg-light-dark hover:bg-slate-700 text-white font-bold py-3 px-4 rounded-2xl text-lg shadow-md transition-transform hover:scale-105">
+                        Guía de Estudio (Verbo Tener)
+                    </button>
+                </div>
+                <div class="mt-12 text-center bg-light-dark p-4 rounded-2xl">
+                    <h2 class="text-xl font-semibold mb-2">Récord Personal</h2>
+                    <p class="text-3xl font-bold text-primary" id="high-score-display">0</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- VISTA GUÍA DE ESTUDIO -->
+        <div id="study-view" class="hidden">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-3xl font-bold text-primary">Verbo: Tener</h2>
+                <button onclick="showView('home')" class="bg-light-dark hover:bg-slate-700 text-white font-bold py-2 px-4 rounded-xl">Volver</button>
+            </div>
+            <div id="conjugation-table" class="bg-light-dark p-4 sm:p-6 rounded-xl"></div>
+        </div>
+
+        <!-- VISTA DE QUIZ -->
+        <div id="quiz-view" class="hidden">
+             <div class="w-full max-w-md mx-auto bg-light-dark rounded-2xl p-6 text-white shadow-2xl">
+                <div class="flex justify-between items-center mb-4">
+                    <button onclick="exitQuiz()" class="text-slate-400 hover:text-white transition-colors"><i class="fas fa-chevron-left mr-2"></i>Volver</button>
+                    <div class="text-slate-400 text-sm font-medium uppercase tracking-wider">
+                        <span>Ronda <span id="round-counter">1</span>/3</span> &bull; <span>Pregunta <span id="question-counter">1</span>/10</span>
+                    </div>
+                    <div class="relative w-16 h-16 flex items-center justify-center">
+                        <div id="timer-glow" class="absolute inset-0 rounded-full bg-primary/50 transition-all duration-300"></div>
+                        <div class="relative bg-light-dark rounded-full w-14 h-14 flex items-center justify-center text-2xl font-bold text-primary">
+                            <span id="timer">20</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="w-full bg-slate-700 rounded-full h-2 mb-6">
+                    <div id="progress-bar" class="bg-primary h-2 rounded-full transition-all duration-300" style="width: 10%"></div>
+                </div>
+                <div class="bg-dark/50 border border-secondary/50 rounded-xl p-6 mb-6 min-h-[10rem] flex items-center justify-center">
+                    <p id="question-text" class="text-center text-2xl font-bold leading-relaxed">Cargando...</p>
+                </div>
+                <div id="options-container" class="grid grid-cols-2 gap-4"></div>
+                <div class="text-center mt-4 font-bold h-6">
+                    <span class="text-green-400"><span id="round-score-display">0</span> aciertos</span>
+                </div>
+                <div id="feedback-text" class="text-center mt-2 font-bold h-6"></div>
+            </div>
+        </div>
+
+        <!-- VISTA DE RESULTADOS -->
+        <div id="results-view" class="hidden text-center">
+            <div class="max-w-md mx-auto">
+                <h2 class="text-4xl font-bold mb-4">¡Quiz Terminado!</h2>
+                <p class="text-lg mb-2">Tu puntuación final es:</p>
+                <p class="text-8xl font-extrabold text-primary mb-8" id="final-score">0</p>
+                <div class="flex flex-col space-y-4">
+                    <button id="save-record-button" class="w-full bg-primary hover:bg-primary-hover text-dark font-bold py-4 px-4 rounded-2xl text-xl shadow-lg shadow-primary/20 transition-transform hover:scale-105">
+                        Guardar Récord
+                    </button>
+                    <button onclick="showView('quiz')" class="w-full bg-light-dark hover:bg-slate-700 text-white font-bold py-3 px-4 rounded-2xl text-lg shadow-md transition-transform hover:scale-105">
+                        Jugar de Nuevo
+                    </button>
+                    <button onclick="showView('home')" class="w-full bg-dark hover:bg-light-dark text-slate-300 font-bold py-2 px-4 rounded-2xl text-md mt-4">
+                        Volver al Inicio
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- VISTA DE ROMPECABEZAS -->
+        <div id="puzzle-view" class="hidden">
+            <div class="w-full max-w-lg mx-auto bg-light-dark rounded-2xl p-6 text-white shadow-2xl">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-3xl font-bold text-secondary">Rompecabezas</h2>
+                    <button onclick="showView('home')" class="bg-dark hover:bg-slate-700 text-white font-bold py-2 px-4 rounded-xl">Volver</button>
+                </div>
+                <div class="bg-dark/50 rounded-xl p-4 mb-6 text-center">
+                    <p class="text-lg text-slate-300">Forma la conjugación correcta para:</p>
+                    <p id="puzzle-clue" class="text-2xl font-bold text-primary mt-1">Cargando...</p>
+                </div>
+                <div id="puzzle-target" class="flex justify-center items-center gap-2 bg-dark rounded-lg min-h-[6rem] p-4 mb-4"></div>
+                <!-- Área de letras (letras desordenadas para arrastrar) -->
+                <div id="puzzle-source" class="flex justify-center flex-wrap items-center gap-3 bg-dark/50 rounded-lg min-h-[6rem] p-4 mb-6"></div>
+
+                <div id="puzzle-stats" class="text-center mb-4 font-medium text-slate-300">
+                    <span>Aciertos: <span id="puzzle-score-display" class="font-bold text-green-400">0</span></span>
+                    <span class="mx-2">&bull;</span>
+                    <span>Rompecabezas: <span id="puzzle-counter-display" class="font-bold text-white">1 / 10</span></span>
+                </div>
+
+                <div id="puzzle-feedback" class="text-center font-bold h-6 mb-4"></div>
+                <div class="flex gap-4">
+                    <button id="check-puzzle-btn" class="w-full bg-primary hover:bg-primary-hover text-dark font-bold py-3 rounded-xl text-lg transition-transform hover:scale-105">Comprobar</button>
+                    <button id="next-puzzle-btn" class="w-full bg-secondary hover:bg-violet-500 text-white font-bold py-3 rounded-xl text-lg transition-transform hover:scale-105 hidden">Siguiente</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- VISTA DE AVENTURA -->
+        <div id="adventure-view" class="hidden">
+            <div class="w-full max-w-2xl mx-auto bg-light-dark rounded-2xl p-6 text-white shadow-2xl">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 id="adventure-title" class="text-3xl font-bold text-amber-400"></h2>
+                    <button onclick="showView('home')" class="bg-dark hover:bg-slate-700 text-white font-bold py-2 px-4 rounded-xl">Volver</button>
+                </div>
+
+                <!-- Stage Intro -->
+                <div id="adventure-stage-intro" class="text-center p-8 rounded-xl bg-dark/50 mb-6">
+                    <h3 id="adventure-stage-name" class="text-2xl font-bold text-primary mb-2"></h3>
+                    <p id="adventure-stage-description" class="text-slate-300"></p>
+                     <button id="adventure-start-stage-btn" class="mt-6 bg-primary hover:bg-primary-hover text-dark font-bold py-3 px-6 rounded-xl text-lg transition-transform hover:scale-105">¡Comenzar!</button>
+                </div>
+
+                <!-- Adventure Content -->
+                <div id="adventure-content" class="hidden">
+                    <div class="flex justify-between items-center mb-4">
+                        <div class="text-slate-400 text-sm font-medium uppercase tracking-wider">
+                            <span>Etapa <span id="adventure-stage-counter">1</span></span> &bull; <span>Pregunta <span id="adventure-question-counter">1</span></span>
+                        </div>
+                        <div class="relative w-16 h-16 flex items-center justify-center">
+                            <div id="adventure-timer-glow" class="absolute inset-0 rounded-full bg-primary/50 transition-all duration-300"></div>
+                            <div class="relative bg-light-dark rounded-full w-14 h-14 flex items-center justify-center text-2xl font-bold text-primary">
+                                <span id="adventure-timer">15</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-dark/50 border border-secondary/50 rounded-xl p-6 mb-6 min-h-[10rem] flex items-center justify-center">
+                        <p id="adventure-question-text" class="text-center text-2xl font-bold leading-relaxed"></p>
+                    </div>
+                    <div id="adventure-options-container" class="grid grid-cols-1 gap-4"></div>
+                    <div id="adventure-feedback-text" class="text-center mt-4 font-bold h-6"></div>
+                </div>
+
+                 <!-- Stage Transition -->
+                <div id="adventure-stage-transition" class="hidden text-center p-8 rounded-xl bg-dark/50 mb-6">
+                    <h3 id="adventure-transition-title" class="text-2xl font-bold text-green-400 mb-2">¡Etapa Completada!</h3>
+                    <p id="adventure-transition-text" class="text-slate-300 mb-4"></p>
+                    <div id="adventure-rewards-text" class="text-lg text-amber-400 font-bold mb-4"></div>
+                    <button id="adventure-next-stage-btn" class="mt-6 bg-primary hover:bg-primary-hover text-dark font-bold py-3 px-6 rounded-xl text-lg transition-transform hover:scale-105">Siguiente Etapa</button>
+                </div>
+
+                <!-- Adventure Results -->
+                <div id="adventure-results-view" class="hidden text-center">
+                    <h2 class="text-4xl font-bold mb-4">¡Aventura Completada!</h2>
+                    <p class="text-lg mb-2">Tu puntuación final es:</p>
+                    <p class="text-8xl font-extrabold text-primary mb-4" id="adventure-final-score">0</p>
+                    <p class="text-2xl font-bold mb-2">Monedas Ganadas: <span id="adventure-final-coins" class="text-amber-400">0</span></p>
+                    <div class="mt-8 bg-dark/50 rounded-xl p-6 flex items-center justify-center gap-4">
+                        <i class="fas fa-medal text-5xl text-amber-400"></i>
+                        <div>
+                            <h3 class="text-xl font-bold">Insignia Obtenida</h3>
+                            <p id="adventure-final-badge" class="text-lg text-primary"></p>
+                        </div>
+                    </div>
+                    <button onclick="showView('home')" class="w-full bg-dark hover:bg-light-dark text-slate-300 font-bold py-2 px-4 rounded-2xl text-md mt-8">Volver al Inicio</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/9.15.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.15.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.15.0/firebase-firestore-compat.js"></script>
+
+    <script>
+        /*****************************************
+         *          ESTRUCTURA DE DATOS          *
+         *****************************************/
+        const tenerConjugation = {
+            "Indicativo": { "Presente": ["tengo", "tienes", "tiene", "tenemos", "tenéis", "tienen"], "Pretérito imperfecto": ["tenía", "tenías", "tenía", "teníamos", "teníais", "tenían"], "Pretérito perfecto simple": ["tuve", "tuviste", "tuvo", "tuvimos", "tuvisteis", "tuvieron"], "Futuro simple": ["tendré", "tendrás", "tendrá", "tendremos", "tendréis", "tendrán"], "Condicional simple": ["tendría", "tendrías", "tendría", "tendríamos", "tendríais", "tendrían"], "Pretérito perfecto compuesto": ["he tenido", "has tenido", "ha tenido", "hemos tenido", "habéis tenido", "han tenido"], "Pretérito pluscuamperfecto": ["había tenido", "habías tenido", "había tenido", "habíamos tenido", "habíais tenido", "habían tenido"], "Pretérito anterior": ["hube tenido", "hubiste tenido", "hubo tenido", "hubimos tenido", "hubisteis tenido", "hubieron tenido"], "Futuro perfecto": ["habré tenido", "habrás tenido", "habrá tenido", "habremos tenido", "habréis tenido", "habrán tenido"], "Condicional perfecto": ["habría tenido", "habrías tenido", "habría tenido", "habríamos tenido", "habríais tenido", "habrían tenido"] },
+            "Subjuntivo": { "Presente": ["tenga", "tengas", "tenga", "tengamos", "tengáis", "tengan"], "Pretérito imperfecto": ["tuviera o tuviese", "tuvieras o tuvieses", "tuviera o tuviese", "tuviéramos o tuviésemos", "tuvierais o tuvieseis", "tuvieran o tuviesen"], "Futuro simple": ["tuviere", "tuvieres", "tuviere", "tuviéremos", "tuviereis", "tuvieren"], "Pretérito perfecto compuesto": ["haya tenido", "hayas tenido", "haya tenido", "hayamos tenido", "hayáis tenido", "hayan tenido"], "Pretérito pluscuamperfecto": ["hubiera o hubiese tenido", "hubieras o hubieses tenido", "hubiera o hubiese tenido", "hubiéramos o hubiésemos tenido", "hubierais o hubieseis tenido", "hubieran o hubiesen tenido"], "Futuro perfecto": ["hubiere tenido", "hubieres tenido", "hubiere tenido", "hubiéremos tenido", "hubiereis tenido", "hubieren tenido"] },
+            "Imperativo": { "Afirmativo": ["-", "ten", "tenga", "tengamos", "tened", "tengan"], "Negativo": ["-", "no tengas", "no tenga", "no tengamos", "no tengáis", "no tengan"] }
+        };
+        const pronouns = ["yo", "tú", "él/ella/ud.", "nosotros/as", "vosotros/as", "ellos/as/uds."];
+        const difficultyTenses = { 1: [{ mood: "Indicativo", tense: "Presente" }, { mood: "Indicativo", tense: "Pretérito perfecto simple" }, { mood: "Indicativo", tense: "Futuro simple" }], 2: [{ mood: "Indicativo", tense: "Pretérito imperfecto" }, { mood: "Indicativo", tense: "Condicional simple" }, { mood: "Subjuntivo", tense: "Presente" }, { mood: "Imperativo", tense: "Afirmativo" }], 3: [{ mood: "Indicativo", tense: "Pretérito perfecto compuesto" }, { mood: "Indicativo", tense: "Pretérito pluscuamperfecto" }, { mood: "Subjuntivo", tense: "Pretérito imperfecto" }, { mood: "Subjuntivo", tense: "Pretérito perfecto compuesto" }] };
+        const puzzleData = [ { "pista": "3ª Persona del Plural, Presente de Indicativo", "correcta": "tienen" }, { "pista": "1ª Persona del Singular, Pretérito Perfecto Simple de Indicativo", "correcta": "tuve" }, { "pista": "2ª Persona del Plural, Futuro Simple de Indicativo", "correcta": "tendréis" }, { "pista": "1ª Persona del Plural, Presente de Subjuntivo", "correcta": "tengamos" }, { "pista": "2ª Persona del Singular, Imperativo Afirmativo", "correcta": "ten" } ];
+        
+        /*****************************************
+         *        CONFIGURACIÓN DE FIREBASE        *
+         *****************************************/
+        const firebaseConfig = { apiKey: "TU_API_KEY", authDomain: "TU_AUTH_DOMAIN", projectId: "TU_PROJECT_ID", storageBucket: "TU_STORAGE_BUCKET", messagingSenderId: "TU_MESSAGING_SENDER_ID", appId: "TU_APP_ID" };
+
+        /*****************************************
+         *         LÓGICA DE LA APLICACIÓN       *
+         *****************************************/
+        let app, auth, db, currentUser, currentView = 'home', views = {}, timerInterval;
+        const questionsPerRound = 10, passThreshold = 6;
+        let quizQuestions = [], currentQuestionIndex = 0, currentRound = 1, roundScore = 0, totalScore = 0;
+        let currentPuzzleAnswer = '';
+        let puzzleRoundScore = 0;
+        let currentPuzzleIndex = 0;
+        const puzzlesPerRound = 10;
+        let currentPuzzleSet = [];
+        let adventureData = null, currentStageIndex = 0, currentSentenceIndex = 0, adventureScore = 0, adventureCoins = 0, streakCounter = 0, adventureTimer;
+
+        async function loadAdventureData() {
+            try {
+                const response = await fetch('aventura.json');
+                if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+                adventureData = await response.json();
+            } catch (e) {
+                console.error("No se pudo cargar el modo aventura:", e);
+                const adventureButton = document.querySelector("button[onclick*='adventure']");
+                if(adventureButton) adventureButton.disabled = true;
+            }
+        }
+
+        function startAdventure() {
+            if (!adventureData) {
+                alert("Los datos de la aventura no están cargados. Inténtalo de nuevo.");
+                return;
+            }
+            currentStageIndex = 0;
+            currentSentenceIndex = 0;
+            adventureScore = 0;
+            adventureCoins = 0;
+            streakCounter = 0;
+            document.getElementById('adventure-title').innerText = adventureData.titulo;
+            showStageIntro();
+        }
+
+        function showStageIntro() {
+            document.getElementById('adventure-stage-transition').classList.add('hidden');
+            const stage = adventureData.etapas[currentStageIndex];
+            document.getElementById('adventure-stage-name').innerText = stage.nombre;
+            document.getElementById('adventure-stage-description').innerText = stage.descripcion;
+            
+            document.getElementById('adventure-stage-intro').classList.remove('hidden');
+            document.getElementById('adventure-content').classList.add('hidden');
+            document.getElementById('adventure-results-view').classList.add('hidden');
+        }
+
+        function startStage() {
+            currentSentenceIndex = 0;
+            document.getElementById('adventure-stage-intro').classList.add('hidden');
+            document.getElementById('adventure-content').classList.remove('hidden');
+            showAdventureQuestion();
+        }
+
+        function showAdventureQuestion() {
+            const stage = adventureData.etapas[currentStageIndex];
+            const sentence = stage.oraciones[currentSentenceIndex];
+            
+            document.getElementById('adventure-stage-counter').innerText = `${currentStageIndex + 1} / ${adventureData.etapas.length}`;
+            document.getElementById('adventure-question-counter').innerText = `${currentSentenceIndex + 1} / ${stage.oraciones.length}`;
+            document.getElementById('adventure-question-text').innerHTML = sentence.texto.replace('_______', '<span class="text-primary">_______</span>');
+            document.getElementById('adventure-feedback-text').innerHTML = '&nbsp;';
+
+            const optionsContainer = document.getElementById('adventure-options-container');
+            optionsContainer.innerHTML = '';
+            sentence.opciones.forEach(option => {
+                const button = document.createElement('button');
+                button.className = `option-button group w-full text-left p-4 bg-slate-900/50 border-2 border-slate-700 rounded-xl transition-all duration-300`;
+                button.innerHTML = `<span class="text-lg font-semibold">${option}</span>`;
+                button.onclick = () => selectAdventureAnswer(button, option, sentence.correcta);
+                optionsContainer.appendChild(button);
+            });
+
+            let timeLeft = 15;
+            const timerEl = document.getElementById('adventure-timer');
+            timerEl.innerText = timeLeft;
+            clearInterval(adventureTimer);
+            adventureTimer = setInterval(() => {
+                timeLeft--;
+                timerEl.innerText = timeLeft;
+                if (timeLeft <= 0) {
+                    clearInterval(adventureTimer);
+                    selectAdventureAnswer(null, '', sentence.correcta);
+                }
+            }, 1000);
+        }
+
+        function selectAdventureAnswer(button, selectedOption, correctAnswer) {
+            clearInterval(adventureTimer);
+            const isCorrect = selectedOption === correctAnswer;
+            const feedbackEl = document.getElementById('adventure-feedback-text');
+            const timeLeft = parseInt(document.getElementById('adventure-timer').innerText);
+
+            Array.from(document.getElementById('adventure-options-container').getElementsByTagName('button')).forEach(btn => {
+                btn.disabled = true;
+                if (btn.innerText === correctAnswer) {
+                    btn.classList.remove('border-slate-700');
+                    btn.classList.add('border-green-500', 'bg-green-500/20');
+                } else if (btn.innerText === selectedOption) {
+                    btn.classList.remove('border-slate-700');
+                    btn.classList.add('border-red-500', 'bg-red-500/20');
+                }
+            });
+
+            if (isCorrect) {
+                let points = adventureData.puntuacion.por_respuesta_correcta;
+                if (timeLeft >= 10) points += adventureData.puntuacion.bono_rapidez; // 15s total, so 5s window
+                
+                streakCounter++;
+                if (streakCounter >= 3) {
+                    points *= adventureData.puntuacion.racha_multiplicador;
+                    feedbackEl.innerText = `¡Racha x2! +${points} puntos`;
+                } else {
+                     feedbackEl.innerText = `¡Correcto! +${points} puntos`;
+                }
+                
+                adventureScore += points;
+                adventureCoins += 2;
+                feedbackEl.style.color = 'rgb(34, 197, 94)';
+            } else {
+                streakCounter = 0;
+                feedbackEl.innerText = `La respuesta correcta era: ${correctAnswer}`;
+                feedbackEl.style.color = 'rgb(239, 68, 68)';
+            }
+
+            setTimeout(() => {
+                currentSentenceIndex++;
+                if (currentSentenceIndex >= adventureData.etapas[currentStageIndex].oraciones.length) {
+                    showStageTransition();
+                } else {
+                    showAdventureQuestion();
+                }
+            }, 2500);
+        }
+
+        function showStageTransition() {
+            const stage = adventureData.etapas[currentStageIndex];
+            document.getElementById('adventure-content').classList.add('hidden');
+            document.getElementById('adventure-stage-transition').classList.remove('hidden');
+            
+            document.getElementById('adventure-transition-text').innerText = stage.transicion;
+            document.getElementById('adventure-rewards-text').innerHTML = `Puntos ganados: ${stage.recompensas.puntos} &bull; Monedas: ${stage.recompensas.monedas}`;
+
+            currentStageIndex++;
+            if (currentStageIndex >= adventureData.etapas.length) {
+                document.getElementById('adventure-next-stage-btn').innerText = "Ver Resultados Finales";
+                document.getElementById('adventure-next-stage-btn').onclick = showAdventureResults;
+            } else {
+                 document.getElementById('adventure-next-stage-btn').innerText = "Siguiente Etapa";
+                 document.getElementById('adventure-next-stage-btn').onclick = showStageIntro;
+            }
+        }
+
+        function showAdventureResults() {
+            document.getElementById('adventure-stage-transition').classList.add('hidden');
+            document.getElementById('adventure-results-view').classList.remove('hidden');
+
+            document.getElementById('adventure-final-score').innerText = adventureScore;
+            document.getElementById('adventure-final-coins').innerText = adventureCoins;
+            document.getElementById('adventure-final-badge').innerText = adventureData.insignia_final;
+        }
+
+        function startPuzzleRound() {
+            puzzleRoundScore = 0;
+            currentPuzzleIndex = 0;
+            // Crear una lista aleatoria de 10 puzzles únicos
+            currentPuzzleSet = [...puzzleData].sort(() => 0.5 - Math.random()).slice(0, puzzlesPerRound);
+            if (currentPuzzleSet.length < puzzlesPerRound) {
+                // Rellenar si no hay suficientes datos únicos
+                while(currentPuzzleSet.length < puzzlesPerRound) {
+                    currentPuzzleSet.push(puzzleData[Math.floor(Math.random() * puzzleData.length)]);
+                }
+            }
+            startPuzzle();
+        }
+
+        function loadNextPuzzle() {
+            currentPuzzleIndex++;
+            if (currentPuzzleIndex < puzzlesPerRound) {
+                startPuzzle();
+            } else {
+                alert(`¡Ronda de rompecabezas completada!\nTu puntuación: ${puzzleRoundScore} / ${puzzlesPerRound}`);
+                showView('home');
+            }
+        }
+
+        function startPuzzle() {
+            const puzzle = currentPuzzleSet[currentPuzzleIndex];
+            currentPuzzleAnswer = puzzle.correcta;
+
+            document.getElementById('puzzle-clue').innerText = puzzle.pista;
+            document.getElementById('puzzle-source').innerHTML = '';
+            document.getElementById('puzzle-target').innerHTML = '';
+            document.getElementById('puzzle-feedback').innerText = '';
+            document.getElementById('puzzle-score-display').innerText = puzzleRoundScore;
+            document.getElementById('puzzle-counter-display').innerText = `${currentPuzzleIndex + 1} / ${puzzlesPerRound}`;
+
+            const scrambledLetters = currentPuzzleAnswer.split('').sort(() => Math.random() - 0.5);
+            scrambledLetters.forEach((letter, i) => {
+                const tile = document.createElement('div');
+                tile.id = `tile-${i}`;
+                tile.innerText = letter;
+                tile.draggable = true;
+                tile.className = 'letter-tile cursor-grab bg-secondary p-4 rounded-lg text-2xl font-bold';
+                tile.addEventListener('dragstart', onDragStart);
+                document.getElementById('puzzle-source').appendChild(tile);
+            });
+
+            for (let i = 0; i < currentPuzzleAnswer.length; i++) {
+                const slot = document.createElement('div');
+                slot.className = 'w-16 h-16 bg-dark border-2 border-dashed border-slate-600 rounded-lg flex items-center justify-center';
+                slot.addEventListener('dragover', onDragOver);
+                slot.addEventListener('dragleave', onDragLeave);
+                slot.addEventListener('drop', onDrop);
+                document.getElementById('puzzle-target').appendChild(slot);
+            }
+
+            document.getElementById('check-puzzle-btn').classList.remove('hidden');
+            document.getElementById('next-puzzle-btn').classList.add('hidden');
+        }
+
+        function onDragStart(event) { event.dataTransfer.setData('text/plain', event.target.id); event.target.classList.add('opacity-50'); }
+        function onDragOver(event) { event.preventDefault(); if(event.target.classList.contains('drop-zone-over')) return; event.target.classList.add('drop-zone-over'); }
+        function onDragLeave(event) { event.target.classList.remove('drop-zone-over'); }
+        
+        function onDrop(event) {
+            event.preventDefault();
+            event.target.classList.remove('drop-zone-over');
+            const tileId = event.dataTransfer.getData('text');
+            const tile = document.getElementById(tileId);
+            let target = event.target;
+            if (target.classList.contains('letter-tile')) target = target.parentElement;
+            if (target.children.length === 0) target.appendChild(tile);
+            tile.classList.remove('opacity-50');
+        }
+
+        function checkPuzzleAnswer() {
+            const targetEl = document.getElementById('puzzle-target');
+            const slots = Array.from(targetEl.children);
+            let userAnswer = '';
+            slots.forEach(slot => { if (slot.children.length > 0) userAnswer += slot.children[0].innerText; });
+            const feedbackEl = document.getElementById('puzzle-feedback');
+
+            if (userAnswer === currentPuzzleAnswer) {
+                puzzleRoundScore++;
+                document.getElementById('puzzle-score-display').innerText = puzzleRoundScore;
+                feedbackEl.innerText = '¡Correcto!';
+                feedbackEl.style.color = 'rgb(34, 197, 94)';
+                document.getElementById('check-puzzle-btn').classList.add('hidden');
+                document.getElementById('next-puzzle-btn').classList.remove('hidden');
+            } else {
+                feedbackEl.innerText = 'Incorrecto. ¡Letras devueltas!';
+                feedbackEl.style.color = 'rgb(239, 68, 68)';
+                const sourceEl = document.getElementById('puzzle-source');
+                const misplacedTiles = Array.from(targetEl.querySelectorAll('.letter-tile'));
+                misplacedTiles.forEach(tile => { sourceEl.appendChild(tile); });
+            }
+        }
+
+        function generateTenerQuestions(round) {
+            const personDescriptions = [ "1ª Persona del Singular", "2ª Persona del Singular", "3ª Persona del Singular", "1ª Persona del Plural", "2ª Persona del Plural", "3ª Persona del Plural" ];
+            const tensesForRound = difficultyTenses[round];
+            const allConjugations = Object.values(tenerConjugation).flatMap(mood => Object.values(mood).flat());
+            let questions = [];
+            while (questions.length < questionsPerRound) {
+                const randomTenseInfo = tensesForRound[Math.floor(Math.random() * tensesForRound.length)];
+                const randomPronounIndex = Math.floor(Math.random() * 6);
+                const correctAnswer = tenerConjugation[randomTenseInfo.mood][randomTenseInfo.tense][randomPronounIndex];
+                if (correctAnswer === '-' || questions.some(q => q.answer === correctAnswer)) continue;
+                const distractors = [...new Set(allConjugations)].filter(d => d !== correctAnswer && d !== '-').sort(() => 0.5 - Math.random()).slice(0, 3);
+                const options = [correctAnswer, ...distractors].sort(() => 0.5 - Math.random());
+                const personDescription = personDescriptions[randomPronounIndex];
+                questions.push({ question: `Dime el <strong class="text-violet-400">${randomTenseInfo.tense}</strong> de <strong class="text-violet-400">${randomTenseInfo.mood}</strong> de la <strong class="text-white">${personDescription}</strong>`, options: options, answer: correctAnswer });
+            }
+            return questions;
+        }
+
+        function startQuiz() {
+            totalScore = 0; roundScore = 0; currentRound = 1; currentQuestionIndex = 0;
+            document.getElementById('round-counter').innerText = `${currentRound}`;
+            document.getElementById('progress-bar').style.width = '0%';
+            document.getElementById('round-score-display').innerText = '0';
+            quizQuestions = generateTenerQuestions(currentRound);
+            showNextQuestion();
+        }
+
+        function showNextQuestion() {
+            if (currentQuestionIndex > 0 && currentQuestionIndex % questionsPerRound === 0) { handleRoundEnd(); return; }
+            if (currentRound > 3) { showResults(); return; }
+            clearInterval(timerInterval);
+            const questionNumber = currentQuestionIndex % questionsPerRound;
+            const question = quizQuestions[questionNumber];
+            const progress = (questionNumber + 1) / questionsPerRound * 100;
+            document.getElementById('progress-bar').style.width = `${progress}%`;
+            document.getElementById('question-counter').innerText = `${questionNumber + 1}`;
+            document.getElementById('question-text').innerHTML = question.question;
+            document.getElementById('feedback-text').innerText = '';
+            const optionsContainer = document.getElementById('options-container');
+            optionsContainer.innerHTML = '';
+            const optionDecorations = [ { icon: 'fa-square', color: 'text-red-400' }, { icon: 'fa-circle', color: 'text-blue-400' }, { icon: 'fa-diamond', color: 'text-yellow-400' }, { icon: 'fa-triangle', color: 'text-green-400' } ];
+            question.options.forEach((option, i) => {
+                const deco = optionDecorations[i];
+                const button = document.createElement('button');
+                button.className = `option-button group flex items-center justify-start p-4 bg-slate-900/50 border-2 border-slate-700 rounded-xl transition-all duration-300`;
+                button.innerHTML = `<i class="fas ${deco.icon} ${deco.color} text-2xl mr-4"></i><span class="text-lg font-semibold">${option}</span>`;
+                button.onclick = () => selectAnswer(button, option, question.answer);
+                optionsContainer.appendChild(button);
+            });
+            let timeLeft = 20;
+            const timerEl = document.getElementById('timer'), timerGlowEl = document.getElementById('timer-glow');
+            timerEl.innerText = timeLeft;
+            timerGlowEl.classList.remove('bg-red-500/50');
+            timerGlowEl.classList.add('bg-primary/50');
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                timerEl.innerText = timeLeft;
+                if (timeLeft <= 5) { timerGlowEl.classList.remove('bg-primary/50'); timerGlowEl.classList.add('bg-red-500/50', 'animate-pulse'); }
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    document.getElementById('feedback-text').innerText = '¡Tiempo agotado!';
+                    disableOptions(question.answer);
+                    setTimeout(() => { currentQuestionIndex++; showNextQuestion(); }, 2000);
+                }
+            }, 1000);
+        }
+
+        function selectAnswer(button, selectedOption, correctAnswer) {
+            clearInterval(timerInterval);
+            const isCorrect = selectedOption === correctAnswer;
+            const feedbackEl = document.getElementById('feedback-text');
+            disableOptions(correctAnswer, selectedOption);
+            if (isCorrect) {
+                roundScore++;
+                document.getElementById('round-score-display').innerText = roundScore;
+                button.classList.remove('border-slate-700');
+                button.classList.add('border-green-500', 'bg-green-500/20');
+                feedbackEl.innerText = '¡Correcto!';
+                feedbackEl.style.color = 'rgb(34, 197, 94)';
+            } else {
+                button.classList.remove('border-slate-700');
+                button.classList.add('border-red-500', 'bg-red-500/20');
+                feedbackEl.innerText = `Incorrecto...`;
+                feedbackEl.style.color = 'rgb(239, 68, 68)';
+            }
+            setTimeout(() => { currentQuestionIndex++; showNextQuestion(); }, 2000);
+        }
+
+        function handleRoundEnd() {
+            totalScore += roundScore;
+            const optionsContainer = document.getElementById('options-container');
+            optionsContainer.innerHTML = '';
+            if (roundScore >= passThreshold) {
+                currentRound++;
+                if (currentRound > 3) { setTimeout(showResults, 1000); return; }
+                document.getElementById('feedback-text').innerHTML = `¡Ronda ${currentRound - 1} superada! (${roundScore}/${questionsPerRound})<br>Preparando Ronda ${currentRound}...`;
+                document.getElementById('feedback-text').style.color = 'rgb(34, 197, 94)';
+                roundScore = 0;
+                document.getElementById('round-score-display').innerText = '0';
+                quizQuestions = generateTenerQuestions(currentRound);
+                document.getElementById('round-counter').innerText = `${currentRound}`;
+                setTimeout(showNextQuestion, 3000);
+            } else {
+                const encouragingMessages = [ "¡Casi lo tienes! Un intento más y lo consigues.", "No te rindas, ¡la práctica hace al maestro!", "¡Ánimo! Cada error es una oportunidad para aprender.", "¡Sigue así! Estás a un paso de dominarlo.", "La constancia es la clave. ¡Vamos a por la siguiente!" ];
+                const randomMessage = encouragingMessages[Math.floor(Math.random() * encouragingMessages.length)];
+                const overlay = document.getElementById('fail-message-overlay'), messageText = document.getElementById('fail-message-text'), messageBox = document.getElementById('fail-message-box');
+                messageText.innerText = randomMessage;
+                overlay.classList.remove('hidden');
+                messageBox.classList.add('float-anim');
+                setTimeout(() => {
+                    messageBox.classList.remove('float-anim');
+                    showResults();
+                }, 10000);
+            }
+        }
+
+        function disableOptions(correctAnswer, selectedOption) {
+            const buttons = Array.from(document.getElementById('options-container').getElementsByTagName('button'));
+            for (let btn of buttons) {
+                btn.disabled = true;
+                btn.classList.remove('option-button');
+                const text = btn.querySelector('span').innerText;
+                if (text === correctAnswer) { btn.classList.remove('border-slate-700'); btn.classList.add('border-green-500', 'bg-green-500/20'); }
+                else if (text === selectedOption) { btn.classList.remove('border-slate-700'); btn.classList.add('border-red-500', 'bg-red-500/20'); }
+                else { btn.style.opacity = '0.5'; }
+            }
+        }
+
+        function showResults() {
+            document.getElementById('fail-message-overlay').classList.add('hidden');
+            document.getElementById('final-score').innerText = totalScore;
+            document.getElementById('save-record-button').onclick = () => saveRecord(totalScore);
+            showView('results');
+        }
+
+        async function loadHighScore() {
+            if (!currentUser || !db) return;
+            const highScoreRef = db.collection('artifacts').doc(firebaseConfig.appId).collection('users').doc(currentUser.uid);
+            try {
+                const doc = await highScoreRef.get();
+                if (doc.exists && doc.data().high_score) { document.getElementById('high-score-display').innerText = doc.data().high_score.score; }
+                else { document.getElementById('high-score-display').innerText = "0"; }
+            } catch (error) { console.error("Error al cargar récord: ", error); }
+        }
+
+        async function saveRecord(finalScore) {
+            if (!currentUser || !db) return alert("No se puede guardar el récord. Usuario no autenticado.");
+            const highScoreRef = db.collection('artifacts').doc(firebaseConfig.appId).collection('users').doc(currentUser.uid);
+            try {
+                const doc = await highScoreRef.get();
+                const currentHighScore = (doc.exists && doc.data().high_score) ? doc.data().high_score.score : 0;
+                if (finalScore > currentHighScore) {
+                    await highScoreRef.set({ high_score: { score: finalScore, timestamp: new Date() } }, { merge: true });
+                    alert(`¡Nuevo récord guardado: ${finalScore}!`);
+                    document.getElementById('high-score-display').innerText = finalScore;
+                } else {
+                    alert(`Tu puntuación (${finalScore}) no supera tu récord actual de ${currentHighScore}.`);
+                }
+            } catch (error) { console.error("Error al guardar récord: ", error); alert("Hubo un error al intentar guardar tu récord."); }
+        }
+
+        function showView(viewId) {
+            if (currentView === viewId) return;
+            const newView = views[viewId];
+            if (!newView) { console.error(`Vista no encontrada: ${viewId}`); return; }
+            const oldView = views[currentView];
+            if (oldView) oldView.classList.add('hidden');
+            newView.classList.remove('hidden');
+            currentView = viewId;
+            if (viewId === 'quiz') startQuiz();
+            if (viewId === 'study') generateConjugationTable();
+            if (viewId === 'puzzle') startPuzzleRound();
+            if (viewId === 'adventure') startAdventure();
+        }
+
+        function exitQuiz() {
+            clearInterval(timerInterval);
+            showView('home');
+        }
+
+        function generateConjugationTable() {
+            const tableContainer = document.getElementById('conjugation-table');
+            let html = '<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">';
+            for (const mood in tenerConjugation) {
+                html += '<div class="bg-dark p-4 rounded-lg">';
+                html += `<h3 class="text-xl font-bold text-secondary mb-3">${mood}</h3>`;
+                for (const tense in tenerConjugation[mood]) {
+                    html += `<h4 class="text-lg font-semibold text-primary/90 mt-2">${tense}</h4>`;
+                    html += '<ul class="list-disc list-inside text-slate-300 pl-2">';
+                    tenerConjugation[mood][tense].forEach((form, i) => {
+                        html += `<li><span class="font-medium text-slate-400">${pronouns[i]}:</span> ${form}</li>`;
+                    });
+                    html += '</ul>';
+                }
+                html += '</div>';
+            }
+            html += '</div>';
+            tableContainer.innerHTML = html;
+        }
+
+        function setupEventListeners() {
+            document.getElementById('check-puzzle-btn').addEventListener('click', checkPuzzleAnswer);
+            document.getElementById('next-puzzle-btn').addEventListener('click', loadNextPuzzle);
+            document.getElementById('adventure-start-stage-btn').addEventListener('click', startStage);
+        }
+
+        function main() {
+            views = {
+                'home': document.getElementById('home-view'),
+                'quiz': document.getElementById('quiz-view'),
+                'results': document.getElementById('results-view'),
+                'study': document.getElementById('study-view'),
+                'puzzle': document.getElementById('puzzle-view'),
+                'adventure': document.getElementById('adventure-view')
+            };
+            
+            // Manejador de autenticación
+            // Este es un ejemplo simple. Una implementación real necesitaría un flujo de login.
+            // Por ahora, simulamos un usuario para que las funciones de guardado/carga funcionen.
+            currentUser = { uid: "test-user-id" }; // Simulación
+            
+            // No inicializamos Firebase aquí para evitar errores de configuración.
+            // db = firebase.firestore(); 
+            
+            loadHighScore();
+            loadAdventureData();
+            setupEventListeners();
+        }
+
+        document.addEventListener('DOMContentLoaded', main);
+    </script>
+</body>
+</html>
